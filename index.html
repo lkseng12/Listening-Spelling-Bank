@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Listening Spelling Bank · 聆聽拼寫庫</title>
+<style>
+  :root{
+    --bg:#f5f8fc; --surface:#ffffff; --ink:#0b1e33; --ink2:#4a5b70; --muted:#8a97a8;
+    --accent:#1c5cab; --accent2:#2a78d6; --accent-soft:#e8f0fb; --gold:#eda100; --gold-soft:#fff6e5;
+    --good:#0ca30c; --good-soft:#e7f6e7; --bad:#d03b3b; --bad-soft:#fdeaea; --line:#e1e7f0;
+    --radius:16px; --shadow:0 2px 14px rgba(20,50,90,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 16px 80px}
+  header{position:sticky;top:0;z-index:20;background:rgba(245,248,252,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar{max-width:1000px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .logo{font-weight:800;font-size:1.15rem;color:var(--accent);letter-spacing:-.2px}
+  .logo small{display:block;font-weight:600;font-size:.72rem;color:var(--muted)}
+  .spacer{flex:1}
+  .name-input{border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:.85rem;background:var(--surface);width:130px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:600;cursor:pointer;user-select:none}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .score{background:var(--gold-soft);border:1px solid #f0d79a;border-radius:999px;padding:6px 13px;font-weight:800;font-size:.85rem;color:#8a5a00;white-space:nowrap}
+  h1.page{font-size:1.9rem;margin:22px 0 4px}
+  .sub{color:var(--ink2);margin:0 0 18px;max-width:70ch}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+  .tab{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 16px;font-weight:700;font-size:.9rem;cursor:pointer;color:var(--ink2)}
+  .tab.on{background:var(--accent-soft);color:var(--accent);border-color:#bcd4f2}
+  .panel{display:none;animation:fade .25s ease}
+  .panel.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+  .word{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfcff}
+  .word b{font-size:1.02rem}
+  .word .zh{color:var(--muted);font-size:.8rem;display:block;font-weight:500}
+  .zh.hide{display:none}
+  .iconbtn{border:none;background:var(--accent-soft);color:var(--accent);border-radius:9px;width:34px;height:34px;font-size:1rem;cursor:pointer;flex:none;display:grid;place-items:center}
+  .iconbtn:hover{background:#d7e6fa}
+  .iconbtn.star{background:transparent;color:var(--muted)}
+  .iconbtn.star.on{color:var(--gold)}
+  .row{display:flex;align-items:center;gap:8px}
+  /* Listen & Spell */
+  .ls-stage{text-align:center;padding:26px 16px}
+  .ls-play{border:none;background:var(--accent);color:#fff;border-radius:14px;padding:16px 26px;font-size:1.05rem;font-weight:800;cursor:pointer;box-shadow:var(--shadow)}
+  .ls-play:hover{background:var(--accent2)}
+  .ls-input{margin:18px auto 6px;display:block;width:min(420px,90%);text-align:center;font-size:1.4rem;padding:13px;border:2px solid var(--line);border-radius:12px;letter-spacing:1px}
+  .ls-input:focus{outline:none;border-color:var(--accent2)}
+  .ls-feedback{min-height:34px;font-weight:800;font-size:1.15rem;margin-top:6px}
+  .ls-feedback .ok{color:var(--good)} .ls-feedback .no{color:var(--bad)}
+  .charmark span{font-weight:800;font-size:1.3rem;letter-spacing:1px}
+  .charmark .g{color:var(--good)} .charmark .b{color:var(--bad);text-decoration:underline}
+  .ls-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .btn{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:.9rem}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.primary:hover{background:var(--accent2)}
+  .progress{height:9px;background:var(--line);border-radius:999px;overflow:hidden;margin:12px 0}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--good));width:0;transition:width .3s}
+  .listpick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+  .pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:.83rem;font-weight:700;cursor:pointer;color:var(--ink2)}
+  .pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  /* Homophone quiz */
+  .hq-sentence{font-size:1.15rem;font-weight:600;margin:6px 0 14px;text-align:center;min-height:28px}
+  .hq-opts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .hq-opt{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 20px;font-size:1.05rem;font-weight:700;cursor:pointer}
+  .hq-opt:hover{border-color:var(--accent2)}
+  .hq-opt.right{background:var(--good-soft);border-color:var(--good);color:#0a6b0a}
+  .hq-opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:#8a1a1a}
+  .hint{color:var(--muted);font-size:.82rem}
+  .sec-title{font-weight:800;font-size:1.12rem;margin:4px 0 12px;color:var(--accent)}
+  .flex-between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);padding:9px 16px;display:flex;gap:12px;align-items:center;justify-content:center;z-index:20}
+  .toast{position:fixed;bottom:70px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:40}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:520px){.name-input{width:104px}.logo small{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo">🔤 Listening Spelling Bank<small>聆聽拼寫庫 · DSE English</small></div>
+    <div class="spacer"></div>
+    <input id="name" class="name-input" placeholder="Your name 姓名" aria-label="name">
+    <div id="zhToggle" class="chip on">🀄 中文</div>
+    <div class="score" id="score">⭐ 0 pts</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <h1 class="page">Spell it right, score the easy marks</h1>
+  <p class="sub">In the Listening paper you lose easy marks by mis-spelling words you already know — and by choosing the wrong word from sound-alike pairs. Master every word here. <b>Tip: always attempt the easier B1 section.</b></p>
+
+  <div class="tabs">
+    <button class="tab on" data-panel="spell">🔤 Listen &amp; Spell</button>
+    <button class="tab" data-panel="homo">🎧 Sound-alikes</button>
+    <button class="tab" data-panel="browse">📖 Word Bank</button>
+    <button class="tab" data-panel="star">⭐ My Tricky Words</button>
+  </div>
+
+  <!-- LISTEN & SPELL -->
+  <section class="panel on" id="panel-spell">
+    <div class="card">
+      <div class="listpick" id="ls-lists"></div>
+      <div class="progress"><i id="ls-bar"></i></div>
+      <div class="ls-stage">
+        <button class="ls-play" id="ls-play">🔊 Play the word</button>
+        <input class="ls-input" id="ls-answer" placeholder="type what you hear" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="ls-feedback" id="ls-fb"></div>
+        <div class="ls-controls">
+          <button class="btn primary" id="ls-check">Check ✓</button>
+          <button class="btn" id="ls-again">🔊 Again</button>
+          <button class="btn" id="ls-hint">💡 Hint</button>
+          <button class="btn" id="ls-skip">Skip →</button>
+        </div>
+        <p class="hint" id="ls-count" style="margin-top:14px"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOUND-ALIKES -->
+  <section class="panel" id="panel-homo">
+    <div class="card">
+      <div class="sec-title">🎧 Choose the right word</div>
+      <p class="hint">Listen to the sentence, then tap the word that fits. These homophones sound identical — only the meaning tells them apart.</p>
+      <div style="text-align:center;margin:10px 0">
+        <button class="btn primary" id="hq-play">🔊 Play sentence</button>
+      </div>
+      <div class="hq-sentence" id="hq-sentence">Press play to begin…</div>
+      <div class="hq-opts" id="hq-opts"></div>
+      <p class="hint" style="text-align:center;margin-top:14px" id="hq-count"></p>
+    </div>
+    <div class="card">
+      <div class="sec-title">All sound-alike pairs</div>
+      <div class="grid" id="homo-grid"></div>
+    </div>
+  </section>
+
+  <!-- WORD BANK -->
+  <section class="panel" id="panel-browse">
+    <div class="card">
+      <div class="flex-between"><div class="sec-title" style="margin:0">📖 Full word bank</div><span class="hint">Tap 🔊 to hear · ✂️ for syllables · ⭐ to save</span></div>
+    </div>
+    <div id="browse-cats"></div>
+  </section>
+
+  <!-- STARRED -->
+  <section class="panel" id="panel-star">
+    <div class="card">
+      <div class="sec-title">⭐ My tricky words</div>
+      <p class="hint">The words you starred. These become your personal revision set before the exam.</p>
+      <div class="grid" id="star-grid"></div>
+      <p class="hint" id="star-empty">No words saved yet — tap the ⭐ on any word to add it here.</p>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <button class="btn" id="resetBtn">↺ Reset progress</button>
+  <button class="btn primary" id="exportBtn">📤 Export my results 匯出</button>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- storage (persists on GitHub Pages; degrades gracefully in preview) ---------- */
+const store={ get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return this._m&&this._m[k]!==undefined?this._m[k]:d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){(this._m=this._m||{})[k]=v}} };
+
+/* ---------- data ---------- */
+const HOMOPHONES=[
+  {words:["their","there","they're"], zh:["他們的","那裡","they are"], demo:{sentence:"The students left ___ bags in the classroom.",answer:"their"}},
+  {words:["week","weak"], zh:["星期","虛弱"], demo:{sentence:"He felt very ___ after being ill for a ___.",answer:"weak"}},
+  {words:["hear","here"], zh:["聽見","這裡"], demo:{sentence:"Can you ___ the announcement from ___?",answer:"hear"}},
+  {words:["weather","whether"], zh:["天氣","是否"], demo:{sentence:"I'm not sure ___ the ___ will be fine tomorrow.",answer:"whether"}},
+  {words:["board","bored"], zh:["板/委員會","無聊"], demo:{sentence:"The notice was pinned on the ___.",answer:"board"}},
+  {words:["flour","flower"], zh:["麵粉","花"], demo:{sentence:"You need eggs and ___ to bake a cake.",answer:"flour"}},
+  {words:["piece","peace"], zh:["一塊","和平"], demo:{sentence:"May I have a ___ of cake?",answer:"piece"}},
+  {words:["write","right"], zh:["寫","對/右"], demo:{sentence:"Please ___ your name on the ___ side.",answer:"write"}},
+  {words:["hour","our"], zh:["小時","我們的"], demo:{sentence:"The meeting will last one ___.",answer:"hour"}},
+  {words:["buy","by","bye"], zh:["買","由/在旁","再見"], demo:{sentence:"I need to ___ a new umbrella.",answer:"buy"}},
+  {words:["sea","see"], zh:["海","看見"], demo:{sentence:"We could ___ the ___ from our hotel window.",answer:"see"}},
+  {words:["meat","meet"], zh:["肉","見面"], demo:{sentence:"Let's ___ at the restaurant at seven.",answer:"meet"}},
+  {words:["plane","plain"], zh:["飛機","平淡"], demo:{sentence:"Our ___ takes off at nine in the morning.",answer:"plane"}},
+  {words:["break","brake"], zh:["休息/打破","煞車"], demo:{sentence:"Let's take a short ___ after this task.",answer:"break"}},
+  {words:["past","passed"], zh:["過去","經過/通過"], demo:{sentence:"She ___ the exam with a good grade.",answer:"passed"}},
+  {words:["road","rode"], zh:["道路","騎(過去式)"], demo:{sentence:"Be careful when you cross the ___.",answer:"road"}},
+  {words:["wood","would"], zh:["木","會/願意"], demo:{sentence:"___ you like something to drink?",answer:"would"}},
+  {words:["know","no"], zh:["知道","不"], demo:{sentence:"I don't ___ the answer to this question.",answer:"know"}},
+  {words:["won","one"], zh:["贏了","一"], demo:{sentence:"Our team ___ the match last night.",answer:"won"}},
+  {words:["sun","son"], zh:["太陽","兒子"], demo:{sentence:"The ___ was shining brightly all day.",answer:"sun"}},
+  {words:["principal","principle"], zh:["校長/主要","原則"], demo:{sentence:"The school ___ gave a speech at assembly.",answer:"principal"}},
+  {words:["stationery","stationary"], zh:["文具","靜止的"], demo:{sentence:"I bought pens and paper at the ___ shop.",answer:"stationery"}},
+  {words:["desert","dessert"], zh:["沙漠","甜點"], demo:{sentence:"We had ice cream for ___.",answer:"dessert"}},
+  {words:["compliment","complement"], zh:["稱讚","補足"], demo:{sentence:"She gave me a nice ___ on my presentation.",answer:"compliment"}},
+  {words:["to","too","two"], zh:["去/到","也/太","二"], demo:{sentence:"I would like ___ join the volunteer scheme as well.",answer:"to"}},
+  {words:["your","you're"], zh:["你的","you are"], demo:{sentence:"Please put ___ name at the top of the page.",answer:"your"}},
+  {words:["its","it's"], zh:["它的","it is"], demo:{sentence:"The dog wagged ___ tail happily.",answer:"its"}},
+  {words:["whose","who's"], zh:["誰的","who is"], demo:{sentence:"___ bag is this on the floor?",answer:"whose"}},
+  {words:["than","then"], zh:["比","然後/那時"], demo:{sentence:"This book is more interesting ___ that one.",answer:"than"}},
+  {words:["quiet","quite"], zh:["安靜","相當"], demo:{sentence:"Please be ___ during the examination.",answer:"quiet"}},
+  {words:["lose","loose"], zh:["失去","鬆的"], demo:{sentence:"Be careful not to ___ your keys again.",answer:"lose"}},
+  {words:["accept","except"], zh:["接受","除了"], demo:{sentence:"I am happy to ___ your kind invitation.",answer:"accept"}},
+  {words:["affect","effect"], zh:["影響(動詞)","影響/效果(名詞)"], demo:{sentence:"Lack of sleep can ___ your concentration.",answer:"affect"}},
+  {words:["advice","advise"], zh:["建議(名詞)","建議(動詞)"], demo:{sentence:"My teacher gave me some useful ___.",answer:"advice"}},
+  {words:["allowed","aloud"], zh:["被允許","大聲地"], demo:{sentence:"Students are not ___ to use phones in class.",answer:"allowed"}},
+  {words:["fair","fare"], zh:["公平/展覽","車費"], demo:{sentence:"The bus ___ has gone up this year.",answer:"fare"}},
+  {words:["pair","pear"], zh:["一對","梨"], demo:{sentence:"I bought a new ___ of shoes yesterday.",answer:"pair"}},
+  {words:["bare","bear"], zh:["赤裸的","熊/忍受"], demo:{sentence:"I cannot ___ the noise from the road.",answer:"bear"}},
+  {words:["whole","hole"], zh:["整個","洞"], demo:{sentence:"She ate the ___ cake by herself.",answer:"whole"}},
+  {words:["waste","waist"], zh:["浪費","腰"], demo:{sentence:"Try not to ___ food at the buffet.",answer:"waste"}},
+  {words:["sight","site"], zh:["視力/景象","地點/網站"], demo:{sentence:"The construction ___ is closed to the public.",answer:"site"}},
+  {words:["threw","through"], zh:["扔(過去式)","穿過"], demo:{sentence:"We walked ___ the park on our way home.",answer:"through"}},
+  {words:["scene","seen"], zh:["場景","看見(過去分詞)"], demo:{sentence:"Have you ___ my calculator anywhere?",answer:"seen"}},
+  {words:["heard","herd"], zh:["聽見(過去式)","一群"], demo:{sentence:"I ___ the good news this morning.",answer:"heard"}},
+  {words:["great","grate"], zh:["很好的","磨碎"], demo:{sentence:"We had a ___ time at the party.",answer:"great"}},
+  {words:["cell","sell"], zh:["細胞/小室","賣"], demo:{sentence:"They hope to ___ all the tickets by Friday.",answer:"sell"}},
+  {words:["male","mail"], zh:["男性","郵件"], demo:{sentence:"I received an important ___ this morning.",answer:"mail"}},
+];
+const CATEGORIES=[
+  {id:"tricky",name:"Tricky spellings 易錯字",words:[
+    ["accommodation","住宿"],["restaurant","餐廳"],["receipt","收據"],["necessary","必要的"],["separate","分開的"],
+    ["definitely","肯定地"],["business","生意"],["February","二月"],["Wednesday","星期三"],["environment","環境"],
+    ["government","政府"],["tomorrow","明天"],["address","地址"],["calendar","日曆"],["disappointed","失望的"],
+    ["embarrass","使尷尬"],["jewellery","珠寶"],["library","圖書館"],["museum","博物館"],["opportunity","機會"],
+    ["questionnaire","問卷"],["recommend","推薦"],["vegetable","蔬菜"],["beginning","開始"],["committee","委員會"],
+    ["familiar","熟悉的"],["immediately","立即"],["occasion","場合"],["privilege","特權"],["schedule","時間表"]]},
+  {id:"numbers",name:"Numbers & dates 數字與日期",words:[
+    ["ninth","第九"],["twelfth","第十二"],["twentieth","第二十"],["fortieth","第四十"],["ninetieth","第九十"],
+    ["Tuesday","星期二"],["Wednesday","星期三"],["Thursday","星期四"],["February","二月"],["August","八月"],
+    ["fifteen","十五"],["fifty","五十"],["thirteen","十三"],["thirty","三十"]]},
+  {id:"topics",name:"DSE topic words 主題詞",words:[
+    ["venue","場地"],["workshop","工作坊"],["participant","參加者"],["volunteer","義工"],["refreshments","茶點"],
+    ["register","登記"],["itinerary","行程"],["souvenir","紀念品"],["brochure","小冊子"],["departure","出發"],
+    ["luggage","行李"],["discount","折扣"],["deposit","訂金"],["refund","退款"],["membership","會籍"],
+    ["appointment","預約"],["cancel","取消"],["facilities","設施"]]},
+  {id:"tricky2",name:"More tricky spellings 易錯字(二)",words:[
+    ["beautiful","美麗的"],["colleague","同事"],["convenient","方便的"],["disappear","消失"],["foreign","外國的"],
+    ["guarantee","保證"],["height","高度"],["independent","獨立的"],["neighbour","鄰居"],["parliament","議會"],
+    ["permanent","永久的"],["pronunciation","發音"],["queue","排隊"],["rhythm","節奏"],["sincerely","真誠地"],
+    ["succeed","成功"],["surprise","驚喜"],["temperature","溫度"],["thorough","徹底的"],["weird","奇怪的"],
+    ["argument","爭論"],["believe","相信"],["discipline","紀律"],["exaggerate","誇大"],["forty","四十"],
+    ["grammar","文法"],["interrupt","打斷"],["marriage","婚姻"],["secretary","秘書"],["until","直到"]]},
+  {id:"school",name:"School & study 校園學習",words:[
+    ["assignment","作業"],["deadline","截止日期"],["revision","溫習"],["timetable","時間表"],["uniform","校服"],
+    ["assembly","集會"],["canteen","飯堂"],["laboratory","實驗室"],["presentation","匯報"],["absent","缺席"],
+    ["punctual","準時"],["syllabus","課程綱要"],["knowledge","知識"],["achieve","達到"],["improve","改善"]]},
+  {id:"feelings",name:"Feelings & people 感受與描述",words:[
+    ["nervous","緊張"],["confident","自信"],["anxious","焦慮"],["grateful","感激"],["curious","好奇"],
+    ["generous","慷慨"],["patient","有耐性"],["honest","誠實"],["reliable","可靠"],["cheerful","開朗"],
+    ["exhausted","筋疲力盡"],["jealous","嫉妒"],["sincere","真誠"],["responsible","負責任"],["ambitious","有抱負"]]},
+  {id:"travel2",name:"Travel & directions 旅遊與方向",words:[
+    ["opposite","對面"],["straight","直"],["junction","路口"],["platform","月台"],["terminal","客運大樓"],
+    ["passport","護照"],["customs","海關"],["delayed","延誤"],["transfer","轉乘"],["boarding","登機"],
+    ["reservation","預訂"],["destination","目的地"]]},
+  {id:"health",name:"Health & body 健康",words:[
+    ["medicine","藥物"],["symptom","症狀"],["prescription","處方"],["pharmacy","藥房"],["injury","受傷"],
+    ["recover","康復"],["nutrition","營養"],["allergy","過敏"],["exercise","運動"],["appetite","食慾"]]},
+  {id:"environment",name:"Environment & society 環境社會",words:[
+    ["pollution","污染"],["recycle","回收"],["climate","氣候"],["sustainable","可持續"],["endangered","瀕危"],
+    ["renewable","可再生"],["charity","慈善"],["poverty","貧窮"],["community","社區"],["responsibility","責任"]]},
+];
+
+/* ---------- state ---------- */
+let points=store.get("lsb_pts",0);
+let starred=store.get("lsb_star",[]);
+let mastered=store.get("lsb_master",[]);
+let showZh=store.get("lsb_zh",true);
+
+/* ---------- TTS ---------- */
+function say(text,rate=0.9){ try{ if(!window.speechSynthesis)return; const u=new SpeechSynthesisUtterance(text); u.lang="en-GB"; u.rate=rate;
+  const vs=speechSynthesis.getVoices(); const en=vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang)); if(en)u.voice=en;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+if(window.speechSynthesis){ speechSynthesis.onvoiceschanged=()=>{}; }
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function addPoints(n){ points+=n; store.set("lsb_pts",points); $("#score").textContent="⭐ "+points+" pts"; }
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1600); }
+function syllabify(w){ return w.replace(/([aeiouy]+)/gi,"$1·").replace(/·$/,"").replace(/·(\W)/g,"$1"); }
+function isStar(w){ return starred.includes(w); }
+function toggleStar(w){ if(isStar(w))starred=starred.filter(x=>x!==w); else{starred.push(w);addPoints(1);} store.set("lsb_star",starred); renderStar(); }
+
+function wordChip(word,zh){
+  const div=document.createElement("div"); div.className="word";
+  div.innerHTML=`<div><b>${word}</b><span class="zh${showZh?'':' hide'}">${zh||''}</span></div>
+    <div class="row">
+      <button class="iconbtn" title="Say it">🔊</button>
+      <button class="iconbtn" title="Syllables" style="font-size:.8rem">✂️</button>
+      <button class="iconbtn star ${isStar(word)?'on':''}" title="Save">${isStar(word)?'★':'☆'}</button>
+    </div>`;
+  const [sayB,sylB,starB]=div.querySelectorAll("button");
+  sayB.onclick=()=>say(word); sylB.onclick=()=>{say(word,0.55);toast(syllabify(word));};
+  starB.onclick=()=>{ toggleStar(word); starB.classList.toggle("on"); starB.textContent=isStar(word)?'★':'☆'; };
+  return div;
+}
+
+/* ---------- tabs ---------- */
+$$(".tab").forEach(t=>t.onclick=()=>{ $$(".tab").forEach(x=>x.classList.remove("on")); t.classList.add("on");
+  $$(".panel").forEach(p=>p.classList.remove("on")); $("#panel-"+t.dataset.panel).classList.add("on"); });
+
+/* ---------- Listen & Spell ---------- */
+let curList=CATEGORIES[0], lsQueue=[], lsWord=null, lsHint=false;
+function buildListPicker(){
+  const box=$("#ls-lists"); box.innerHTML="";
+  CATEGORIES.forEach((c,i)=>{ const b=document.createElement("button"); b.className="pill"+(c===curList?" on":""); b.textContent=c.name;
+    b.onclick=()=>{curList=c; buildListPicker(); startList();}; box.appendChild(b); });
+  const s=document.createElement("button"); s.className="pill"+(curList==="star"?" on":""); s.textContent="⭐ My tricky words";
+  s.onclick=()=>{curList="star"; buildListPicker(); startList();}; box.appendChild(s);
+}
+function listWords(){ if(curList==="star") return starred.map(w=>[w,""]); return curList.words; }
+function startList(){ lsQueue=[...listWords()].sort(()=>Math.random()-0.5); nextLs(); }
+function nextLs(){ lsHint=false; const total=listWords().length; const done=total-lsQueue.length;
+  $("#ls-bar").style.width=total?(100*done/total)+"%":"0%";
+  $("#ls-fb").innerHTML=""; $("#ls-answer").value=""; $("#ls-answer").focus();
+  if(!lsQueue.length){ if(!total){$("#ls-count").textContent="This list is empty — star some words first.";lsWord=null;return;}
+    $("#ls-fb").innerHTML='<span class="ok">✓ List complete! +5</span>'; addPoints(5); lsWord=null; lsQueue=[...listWords()].sort(()=>Math.random()-0.5);
+    $("#ls-count").textContent="Great — going again with a fresh shuffle."; return; }
+  lsWord=lsQueue[0]; $("#ls-count").textContent=`Word ${done+1} of ${total}`; setTimeout(()=>say(lsWord[0]),200);
+}
+function checkLs(){ if(!lsWord)return; const guess=$("#ls-answer").value.trim(); if(!guess)return;
+  const target=lsWord[0];
+  if(guess.toLowerCase()===target.toLowerCase()){ $("#ls-fb").innerHTML='<span class="ok">✓ Correct!</span>'; addPoints(lsHint?1:2);
+    if(!mastered.includes(target)){mastered.push(target);store.set("lsb_master",mastered);} lsQueue.shift(); setTimeout(nextLs,750); }
+  else{ // char-level marking
+    let out=""; for(let i=0;i<Math.max(guess.length,target.length);i++){ const g=guess[i]||"_"; const ok=g&&target[i]&&g.toLowerCase()===target[i].toLowerCase(); out+=`<span class="${ok?'g':'b'}">${g}</span>`; }
+    $("#ls-fb").innerHTML=`<div class="charmark">${out}</div><span class="no" style="font-size:.9rem">Try again — the correct spelling is “${target}”.</span>`;
+    if(!isStar(target)){toggleStar(target);} }
+}
+$("#ls-play").onclick=()=>lsWord&&say(lsWord[0]);
+$("#ls-again").onclick=()=>lsWord&&say(lsWord[0],0.7);
+$("#ls-check").onclick=checkLs;
+$("#ls-answer").addEventListener("keydown",e=>{if(e.key==="Enter")checkLs();});
+$("#ls-hint").onclick=()=>{ if(!lsWord)return; lsHint=true; const t=lsWord[0]; $("#ls-fb").innerHTML=`<span class="hint">First letters: <b>${t.slice(0,Math.ceil(t.length/2))}${"·".repeat(t.length-Math.ceil(t.length/2))}</b> (${t.length} letters)</span>`; };
+$("#ls-skip").onclick=()=>{ if(lsQueue.length){lsQueue.push(lsQueue.shift());} nextLs(); };
+
+/* ---------- Homophone quiz ---------- */
+let hqItem=null, hqCount=store.get("lsb_hq",0);
+function newHq(){ hqItem=HOMOPHONES[Math.floor(Math.random()*HOMOPHONES.length)];
+  $("#hq-sentence").textContent=hqItem.demo.sentence;
+  const opts=$("#hq-opts"); opts.innerHTML="";
+  [...hqItem.words].sort(()=>Math.random()-0.5).forEach(w=>{ const b=document.createElement("button"); b.className="hq-opt"; b.textContent=w;
+    b.onclick=()=>{ if(w===hqItem.demo.answer){ b.classList.add("right"); addPoints(2); hqCount++; store.set("lsb_hq",hqCount); $("#hq-count").textContent=`Correct! ✓  (${hqCount} solved)`; setTimeout(newHq,900); }
+      else{ b.classList.add("wrong"); [...opts.children].forEach(c=>{if(c.textContent===hqItem.demo.answer)c.classList.add("right");}); $("#hq-count").textContent=`Not quite — “${hqItem.demo.answer}” fits the meaning here.`; setTimeout(newHq,1600);} };
+    opts.appendChild(b); });
+  say(hqItem.demo.sentence.replace("___",hqItem.demo.answer));
+}
+$("#hq-play").onclick=()=>hqItem?say(hqItem.demo.sentence.replace("___",hqItem.demo.answer)):newHq();
+
+/* ---------- renders ---------- */
+function renderHomoGrid(){ const g=$("#homo-grid"); g.innerHTML=""; HOMOPHONES.forEach(h=>{ h.words.forEach((w,i)=>g.appendChild(wordChip(w,h.zh[i]))); }); }
+function renderBrowse(){ const box=$("#browse-cats"); box.innerHTML=""; CATEGORIES.forEach(c=>{ const card=document.createElement("div"); card.className="card";
+  card.innerHTML=`<div class="sec-title">${c.name}</div>`; const grid=document.createElement("div"); grid.className="grid";
+  c.words.forEach(([w,zh])=>grid.appendChild(wordChip(w,zh))); card.appendChild(grid); box.appendChild(card); }); }
+function renderStar(){ const g=$("#star-grid"); g.innerHTML=""; const all=[...HOMOPHONES.flatMap(h=>h.words.map((w,i)=>[w,h.zh[i]])),...CATEGORIES.flatMap(c=>c.words)];
+  starred.forEach(w=>{ const found=all.find(x=>x[0]===w); g.appendChild(wordChip(w,found?found[1]:"")); });
+  $("#star-empty").style.display=starred.length?"none":"block"; }
+
+/* ---------- chrome ---------- */
+function applyZh(){ $$(".zh").forEach(e=>e.classList.toggle("hide",!showZh)); $("#zhToggle").classList.toggle("on",showZh); }
+$("#zhToggle").onclick=()=>{ showZh=!showZh; store.set("lsb_zh",showZh); applyZh(); };
+$("#name").value=store.get("lsb_name",""); $("#name").oninput=e=>store.set("lsb_name",e.target.value);
+$("#exportBtn").onclick=()=>{ const name=$("#name").value||"(no name)"; const txt=
+`LISTENING SPELLING BANK — RESULTS
+Name: ${name}
+Points: ${points}
+Words mastered (Listen & Spell): ${mastered.length}
+Sound-alike questions solved: ${hqCount}
+Tricky words still saved (${starred.length}): ${starred.join(", ")||"none"}
+Date: ${new Date().toLocaleDateString()}`;
+  const blob=new Blob([txt],{type:"text/plain"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`spelling-results-${(name||"student").replace(/\s+/g,"_")}.txt`; a.click(); toast("Results exported ✓"); };
+$("#resetBtn").onclick=()=>{ if(!confirm("Reset all progress on this device?"))return; ["lsb_pts","lsb_star","lsb_master","lsb_hq"].forEach(k=>store.set(k,k==="lsb_pts"||k==="lsb_hq"?0:[]));
+  points=0;starred=[];mastered=[];hqCount=0; $("#score").textContent="⭐ 0 pts"; renderStar(); toast("Progress reset"); };
+
+/* ---------- init ---------- */
+$("#score").textContent="⭐ "+points+" pts";
+buildListPicker(); startList(); newHq(); renderHomoGrid(); renderBrowse(); renderStar(); applyZh();
+</script>
+</body>
+</html>
